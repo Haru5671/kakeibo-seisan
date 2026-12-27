@@ -133,7 +133,7 @@
       padding: 11px 14px;
       border: 2px solid var(--border);
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 16px;
       font-family: 'M PLUS Rounded 1c', sans-serif;
       color: var(--text);
       background: #FFFDF5;
@@ -254,10 +254,26 @@
     .entry-item {
       display: flex;
       align-items: center;
-      padding: 10px 0;
       border-bottom: 1px solid #FFF8D0;
       gap: 12px;
     }
+
+    .entry-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border: none;
+      border-radius: 10px;
+      background: none;
+      font-family: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .entry-main:active { background: #FFF8D0; }
 
     .entry-item:last-child { border-bottom: none; }
 
@@ -278,6 +294,64 @@
     .entry-amount { font-size: 14px; font-weight: 800; white-space: nowrap; color: var(--accent); }
     .entry-delete { color: #DDB080; background: none; border: none; cursor: pointer; font-size: 18px; padding: 4px; line-height: 1; }
     .entry-delete:hover { color: var(--danger); }
+
+    .hint { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--muted); }
+
+    .suggest-list { display: none; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .suggest-list.show { display: flex; }
+    .suggest-chip {
+      max-width: 100%;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1.5px solid #FFE066;
+      border-radius: 20px;
+      background: #FFF8D0;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .suggest-chip:active { background: var(--primary); }
+
+    .month-filter { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+    .month-chip {
+      min-height: 40px;
+      padding: 0;
+      border: 1.5px solid #FFE066;
+      border-radius: 12px;
+      background: #FFFDF5;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .month-chip.all { grid-column: span 2; }
+    .month-chip.empty { opacity: 0.4; }
+    .month-chip.active {
+      background: var(--primary);
+      border-color: var(--primary-dark);
+      font-weight: 800;
+      opacity: 1;
+    }
+
+    .list-total {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 4px 2px 10px;
+      border-bottom: 2px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .list-total .hint { display: block; margin-top: 2px; }
+    .list-total strong { font-size: 22px; font-weight: 800; color: var(--accent); }
 
     /* 年間精算カード */
     .settlement-card {
@@ -352,7 +426,8 @@
       font-size: 14px;
       font-weight: 700;
       font-family: 'M PLUS Rounded 1c', sans-serif;
-      z-index: 999;
+      z-index: 1100;
+      pointer-events: none;
       transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
       box-shadow: 0 4px 16px rgba(230,119,0,0.4);
       white-space: nowrap;
@@ -395,6 +470,20 @@
     .modal-buttons button:active { opacity: 0.8; }
     .modal-btn-cancel { background: #f0f0f0; color: var(--muted); }
     .modal-btn-delete { background: var(--danger); color: white; box-shadow: 0 3px 10px rgba(255,107,107,0.35); }
+    .modal-btn-save { background: linear-gradient(135deg, #FFD43B, #FFAA00); color: var(--on-primary); box-shadow: 0 3px 10px rgba(255,170,0,0.45); }
+
+    #editModal { align-items: flex-start; overflow-y: auto; }
+    .modal-edit { margin: auto; text-align: left; }
+    .modal-edit .modal-title { margin-bottom: 14px; }
+    .modal-edit .modal-buttons { margin-top: 20px; }
+
+    .dup-label { font-size: 11px; font-weight: 700; color: var(--muted); text-align: left; margin-bottom: 4px; }
+    .dup-rows { border-radius: 12px; background: #FFFBEE; padding: 2px 12px; margin-bottom: 14px; }
+    .dup-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; text-align: left; }
+    .dup-row + .dup-row { border-top: 1px solid #FFF3B0; }
+    .dup-row .name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+    #dupModal .modal-buttons { margin-top: 20px; }
+    .ph { display: inline-block; }
 
     @media (max-width: 400px) {
       .input-row { grid-template-columns: 1fr; }
@@ -525,14 +614,15 @@
       </div>
     </div>
     <label>項目</label>
-    <input type="text" id="inputItem" placeholder="例：スーパー、薬局...">
+    <input type="text" id="inputItem" placeholder="例：スーパー、薬局..." autocomplete="off">
+    <div class="suggest-list" id="suggestList" role="group" aria-label="前に入れた項目"></div>
     <label>金額（円）</label>
     <input type="number" id="inputAmount" placeholder="0" min="0" inputmode="numeric">
     <button class="btn btn-primary" onclick="addEntry()">✨ 登録する</button>
   </div>
 
   <div class="card" id="recentCard">
-    <h2>🕐 最近の入力</h2>
+    <h2>🕐 最近の入力<span class="hint">押すと編集できます</span></h2>
     <div id="recentList"></div>
   </div>
 </div>
@@ -553,13 +643,18 @@
 <div id="page-list" class="page">
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-      <h2 style="margin:0">📋 全データ</h2>
+      <h2 style="margin:0" id="listTitle">📋 全データ</h2>
       <div class="export-row">
         <button class="btn btn-primary btn-sm" onclick="exportCSV()">CSV出力</button>
       </div>
     </div>
+    <div class="month-filter" id="monthFilter" role="group" aria-label="月で絞り込む"></div>
     <div style="margin-bottom:12px">
       <input type="text" id="searchInput" placeholder="検索..." oninput="renderList()">
+    </div>
+    <div class="list-total">
+      <div><span id="listCount"></span><span class="hint">押すと編集できます</span></div>
+      <strong id="listSum"></strong>
     </div>
     <div id="allList"></div>
   </div>
@@ -628,6 +723,40 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="editModal" onclick="closeEditFromOverlay(event)">
+  <div class="modal modal-edit" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal-title" id="editTitle">✏️ 記録を編集</div>
+    <label for="editMonth">年月</label>
+    <input type="month" id="editMonth">
+    <label for="editCategory">カテゴリ</label>
+    <select id="editCategory"></select>
+    <label for="editItem">項目</label>
+    <input type="text" id="editItem" autocomplete="off">
+    <label for="editAmount">金額（円）</label>
+    <input type="number" id="editAmount" min="0" inputmode="numeric">
+    <div class="modal-buttons">
+      <button class="modal-btn-cancel" onclick="closeEdit()">キャンセル</button>
+      <button class="modal-btn-save" onclick="saveEdit()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="dupModal" onclick="closeDuplicateModal(event)">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="dupTitle">
+    <div class="modal-icon">🔍</div>
+    <div class="modal-title" id="dupTitle">もう登録していませんか？</div>
+    <div class="modal-desc" style="margin-bottom:14px"><span class="ph" id="dupMonth"></span><span class="ph">同じ金額の記録があります。</span></div>
+    <div class="dup-label">登録済み</div>
+    <div class="dup-rows" id="dupExisting"></div>
+    <div class="dup-label">今回の入力</div>
+    <div class="dup-rows" id="dupNew"></div>
+    <div class="modal-buttons">
+      <button class="modal-btn-cancel" onclick="closeDuplicateModal()">戻る</button>
+      <button class="modal-btn-save" onclick="acceptDuplicate()">このまま登録</button>
+    </div>
+  </div>
+</div>
+
 <script>
   // ---- State ----
   let currentYear = new Date().getFullYear();
@@ -663,6 +792,11 @@
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     document.getElementById('page-' + name).classList.add('active');
     btn.classList.add('active');
+    refreshActivePage();
+  }
+
+  function refreshActivePage() {
+    const name = document.querySelector('.page.active').id.replace('page-', '');
     if (name === 'summary') renderSummary();
     if (name === 'list') renderList();
     if (name === 'settings') renderSettings();
@@ -705,25 +839,143 @@
     if (current && cats.includes(current)) sel.value = current;
   }
 
-  function addEntry() {
-    const month = document.getElementById('inputMonth').value;
-    const category = document.getElementById('inputCategory').value;
-    const item = document.getElementById('inputItem').value.trim();
-    const amount = parseInt(document.getElementById('inputAmount').value);
+  // prefix: 'input' (new entry form) or 'edit' (edit dialog)
+  function readEntryForm(prefix) {
+    const month = document.getElementById(prefix + 'Month').value;
+    const category = document.getElementById(prefix + 'Category').value;
+    const item = document.getElementById(prefix + 'Item').value.trim();
+    const amount = parseInt(document.getElementById(prefix + 'Amount').value);
 
-    if (!month) return showToast('年月を選択してください');
-    if (!item) return showToast('項目を入力してください');
-    if (!amount || amount <= 0) return showToast('金額を入力してください');
+    if (!month) return void showToast('年月を選択してください');
+    if (!item) return void showToast('項目を入力してください');
+    if (!amount || amount <= 0) return void showToast('金額を入力してください');
 
     const [year, mo] = month.split('-').map(Number);
-    const entries = getData();
-    entries.push({ id: generateId(), year, month: mo, category, item, amount });
-    saveData(entries);
+    return { year, month: mo, category, item, amount };
+  }
 
-    document.getElementById('inputItem').value = '';
-    document.getElementById('inputAmount').value = '';
-    renderRecent();
-    showToast(`登録しました: ${item} ${formatMoney(amount)}`);
+  function addEntry() {
+    const form = readEntryForm('input');
+    if (!form) return;
+    confirmIfDuplicate(form, () => {
+      const entries = getData();
+      entries.push({ id: generateId(), ...form });
+      saveData(entries);
+
+      document.getElementById('inputItem').value = '';
+      document.getElementById('inputAmount').value = '';
+      hideSuggestions();
+      renderRecent();
+      showToast(`登録しました: ${form.item} ${formatMoney(form.amount)}`);
+    });
+  }
+
+  // ---- Duplicate check ----
+  let pendingDuplicateAction = null;
+
+  // Titles are often written differently for the same purchase, so match on month and amount only.
+  function confirmIfDuplicate(entry, onConfirm) {
+    const matches = getData().filter(e =>
+      e.id !== entry.id && e.year === entry.year && e.month === entry.month && e.amount === entry.amount);
+    if (matches.length === 0) return onConfirm();
+
+    const row = e => `
+      <div class="dup-row">
+        <span class="entry-badge">${escHtml(e.category)}</span>
+        <span class="name">${escHtml(e.item)}</span>
+        <span class="entry-amount">${formatMoney(e.amount)}</span>
+      </div>`;
+    document.getElementById('dupMonth').textContent = `${entry.month}月に、`;
+    document.getElementById('dupExisting').innerHTML = matches.map(row).join('');
+    document.getElementById('dupNew').innerHTML = row(entry);
+    pendingDuplicateAction = onConfirm;
+    document.getElementById('dupModal').classList.add('show');
+  }
+
+  function acceptDuplicate() {
+    const action = pendingDuplicateAction;
+    closeDuplicateModal();
+    if (action) action();
+  }
+
+  function closeDuplicateModal(event) {
+    if (event && event.target !== document.getElementById('dupModal')) return;
+    document.getElementById('dupModal').classList.remove('show');
+    pendingDuplicateAction = null;
+  }
+
+  // ---- Item suggestions ----
+  const SUGGESTION_LIMIT = 6;
+
+  // Ignore differences in kana type, character width, case and spaces.
+  function normalizeText(s) {
+    return String(s).normalize('NFKC').toLowerCase()
+      .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+      .replace(/\s+/g, '');
+  }
+
+  function getSuggestions(text) {
+    const query = normalizeText(text);
+    if (!query) return [];
+    const category = document.getElementById('inputCategory').value;
+    const found = new Map();
+    getData().forEach(e => {
+      const name = e.item.replace(/[（(]\d{1,2}\/\d{1,2}[)）]$/, '').trim();
+      const key = normalizeText(name);
+      const position = key.indexOf(query);
+      if (position < 0) return;
+      const s = found.get(key) || { name, prefix: position === 0, sameCategory: false, count: 0, lastId: '' };
+      s.count++;
+      if (e.category === category) s.sameCategory = true;
+      if (e.id > s.lastId) { s.lastId = e.id; s.name = name; }
+      found.set(key, s);
+    });
+    return [...found.values()]
+      .filter(s => s.name !== text.trim())
+      .sort((a, b) => b.prefix - a.prefix || b.sameCategory - a.sameCategory || b.count - a.count || b.lastId.localeCompare(a.lastId))
+      .slice(0, SUGGESTION_LIMIT)
+      .map(s => s.name);
+  }
+
+  function renderSuggestions() {
+    const item = document.getElementById('inputItem');
+    if (document.activeElement !== item) return;
+    const list = document.getElementById('suggestList');
+    const names = getSuggestions(item.value);
+    list.replaceChildren(...names.map(name => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'suggest-chip';
+      chip.tabIndex = -1;
+      chip.textContent = name;
+      chip.onclick = () => pickSuggestion(name);
+      return chip;
+    }));
+    list.classList.toggle('show', names.length > 0);
+  }
+
+  function hideSuggestions() {
+    document.getElementById('suggestList').classList.remove('show');
+  }
+
+  function pickSuggestion(name) {
+    const item = document.getElementById('inputItem');
+    // Leave the field first so that unfinished kana input is not added after the picked name.
+    document.getElementById('inputAmount').focus();
+    item.value = name;
+    setTimeout(() => { item.value = name; }, 50);
+    hideSuggestions();
+  }
+
+  function initSuggestions() {
+    const item = document.getElementById('inputItem');
+    item.addEventListener('input', renderSuggestions);
+    item.addEventListener('focus', renderSuggestions);
+    // Wait for the tap to finish, otherwise the layout moves under the finger.
+    item.addEventListener('blur', () => setTimeout(() => {
+      if (document.activeElement !== item) hideSuggestions();
+    }, 200));
+    document.getElementById('suggestList').addEventListener('mousedown', e => e.preventDefault());
   }
 
   function renderRecent() {
@@ -742,15 +994,71 @@
   function entryHtml(e) {
     return `
       <div class="entry-item" id="entry-${e.id}">
-        <span class="entry-badge">${e.category}</span>
-        <div class="entry-info">
-          <div class="name">${escHtml(e.item)}</div>
-          <div class="meta">${e.year}年${e.month}月</div>
-        </div>
-        <span class="entry-amount">${formatMoney(e.amount)}</span>
+        <button class="entry-main" data-id="${escHtml(e.id)}" onclick="openEdit(this.dataset.id)">
+          <span class="entry-badge">${escHtml(e.category)}</span>
+          <div class="entry-info">
+            <div class="name">${escHtml(e.item)}</div>
+            <div class="meta">${e.year}年${e.month}月</div>
+          </div>
+          <span class="entry-amount">${formatMoney(e.amount)}</span>
+        </button>
         <button class="entry-delete" onclick="deleteEntry('${e.id}')" title="削除">×</button>
       </div>
     `;
+  }
+
+  // ---- Edit ----
+  let editingId = null;
+
+  function openEdit(id) {
+    const entry = getData().find(e => e.id === id);
+    if (!entry) return;
+    editingId = id;
+    const cats = getCategories();
+    // Older entries can have a category that is no longer in the list.
+    const options = cats.includes(entry.category) ? cats : [entry.category, ...cats];
+    const sel = document.getElementById('editCategory');
+    sel.innerHTML = options.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+    sel.value = entry.category;
+    document.getElementById('editMonth').value = `${entry.year}-${String(entry.month).padStart(2, '0')}`;
+    document.getElementById('editItem').value = entry.item;
+    document.getElementById('editAmount').value = entry.amount;
+    document.getElementById('editModal').classList.add('show');
+  }
+
+  function saveEdit() {
+    const form = readEntryForm('edit');
+    if (!form) return;
+    const id = editingId;
+    const before = getData().find(e => e.id === id);
+    if (!before || Object.keys(form).every(k => form[k] === before[k])) return closeEdit();
+
+    const apply = () => {
+      saveData(getData().map(e => e.id === id ? { ...e, ...form } : e));
+      closeEdit();
+      refreshActivePage();
+      showToast(`変更しました: ${form.item} ${formatMoney(form.amount)}`);
+    };
+    const moved = form.amount !== before.amount || form.year !== before.year || form.month !== before.month;
+    if (moved) confirmIfDuplicate({ id, ...form }, apply);
+    else apply();
+  }
+
+  function closeEdit() {
+    document.getElementById('editModal').classList.remove('show');
+    editingId = null;
+  }
+
+  // Tapping outside closes the dialog only while nothing has been changed.
+  function closeEditFromOverlay(event) {
+    if (event.target !== document.getElementById('editModal')) return;
+    const entry = getData().find(e => e.id === editingId);
+    const untouched = !entry || (
+      document.getElementById('editMonth').value === `${entry.year}-${String(entry.month).padStart(2, '0')}` &&
+      document.getElementById('editCategory').value === entry.category &&
+      document.getElementById('editItem').value === entry.item &&
+      document.getElementById('editAmount').value === String(entry.amount));
+    if (untouched) closeEdit();
   }
 
   let pendingDeleteId = null;
@@ -769,12 +1077,9 @@
     const id = pendingDeleteId;
     const entries = getData().filter(e => e.id !== id);
     saveData(entries);
-    const el = document.getElementById('entry-' + id);
-    if (el) el.remove();
     closeDeleteModal();
     showToast('削除しました');
-    const activePage = document.querySelector('.page.active').id;
-    if (activePage === 'page-summary') renderSummary();
+    refreshActivePage();
     pendingDeleteId = null;
   }
 
@@ -873,12 +1178,41 @@
   }
 
   // ---- List ----
+  let listMonth = 0; // 0 = all months
+
+  function initMonthFilter() {
+    document.getElementById('monthFilter').innerHTML = Array.from({ length: 13 }, (_, m) =>
+      `<button type="button" class="month-chip${m ? '' : ' all'}" data-month="${m}" onclick="selectListMonth(${m})">${m ? m + '月' : 'すべて'}</button>`
+    ).join('');
+  }
+
+  function selectListMonth(month) {
+    listMonth = month;
+    renderList();
+  }
+
+  function renderMonthFilter(yearEntries) {
+    const used = new Set(yearEntries.map(e => e.month));
+    document.querySelectorAll('.month-chip').forEach(chip => {
+      const month = Number(chip.dataset.month);
+      chip.classList.toggle('active', month === listMonth);
+      chip.classList.toggle('empty', month > 0 && !used.has(month));
+      chip.setAttribute('aria-pressed', month === listMonth);
+    });
+    document.getElementById('listTitle').textContent = listMonth ? `📋 ${listMonth}月` : '📋 全データ';
+  }
+
   function renderList() {
     const q = (document.getElementById('searchInput').value || '').toLowerCase();
-    const entries = getData()
-      .filter(e => e.year === currentYear)
+    const yearEntries = getData().filter(e => e.year === currentYear);
+    renderMonthFilter(yearEntries);
+    const entries = yearEntries
+      .filter(e => !listMonth || e.month === listMonth)
       .filter(e => !q || e.item.toLowerCase().includes(q) || e.category.toLowerCase().includes(q))
       .sort((a, b) => (b.year * 100 + b.month) - (a.year * 100 + a.month) || b.id.localeCompare(a.id));
+
+    document.getElementById('listCount').textContent = `${entries.length}件`;
+    document.getElementById('listSum').textContent = formatMoney(entries.reduce((s, e) => s + e.amount, 0));
 
     const el = document.getElementById('allList');
     if (entries.length === 0) {
@@ -1105,6 +1439,8 @@
 
   // ---- Init ----
   initInputForm();
+  initSuggestions();
+  initMonthFilter();
   renderRecent();
   updateBackupBanner();
 </script>
